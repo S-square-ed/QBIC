@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QBIC — Architects &amp; Engineers | Telecom Infrastructure</title>
+<meta name="description" content="QBIC is a close-knit team of architects and engineers. Expertise in telecom sites, permits, stability and radiation research.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --deep:#0b0c0e;
+    --panel:#131517;
+    --red:#e23b30;
+    --red-soft:#ff6f64;
+    --ink:#f2f3f4;
+    --dim:#9aa0a6;
+    --line:#26282c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--deep);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+    overflow-x:hidden;
+  }
+  body.lock{overflow:hidden;height:100vh}
+  ::selection{background:var(--red);color:#fff}
+  .hide{display:none!important}
+
+  /* ============ NAV ============ */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 34px;
+    background:linear-gradient(180deg,rgba(11,12,14,.88),rgba(11,12,14,0));
+    transition:opacity .8s;
+  }
+  nav.hidden{opacity:0;pointer-events:none}
+  .logo{font-weight:800;font-size:1.2rem;letter-spacing:.22em;color:#fff;text-decoration:none}
+  .logo span{color:var(--red)}
+  .logo small{display:block;font-size:.52rem;letter-spacing:.34em;color:var(--dim);font-weight:400}
+  nav .links{display:flex;gap:26px}
+  nav .links a{
+    color:var(--dim);text-decoration:none;font-size:.78rem;letter-spacing:.14em;
+    text-transform:uppercase;transition:color .2s;
+  }
+  nav .links a:hover{color:#fff}
+  @media(max-width:720px){nav .links{display:none}}
+
+  /* ============ LANGUAGE SELECT ============ */
+  #langUI{
+    position:absolute;top:7vh;left:0;right:0;z-index:8;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    pointer-events:none;padding:0 20px;transition:opacity .6s;
+  }
+  #langUI h1{
+    font-size:clamp(2.6rem,6.5vw,5rem);font-weight:800;letter-spacing:.22em;
+    color:#fff;text-shadow:0 2px 50px rgba(226,59,48,.35);
+  }
+  #langUI h1 span{color:var(--red)}
+  #langUI p{
+    margin-top:10px;color:var(--dim);font-size:clamp(.7rem,1.4vw,.88rem);
+    letter-spacing:.22em;text-transform:uppercase;
+  }
+  #langLabel{
+    position:fixed;z-index:70;pointer-events:none;opacity:0;
+    background:rgba(17,18,20,.95);border:1px solid rgba(226,59,48,.55);
+    border-radius:8px;padding:8px 14px;transform:translate(16px,16px);
+    transition:opacity .15s;white-space:nowrap;
+  }
+  #langLabel b{display:block;color:#fff;font-size:.95rem;letter-spacing:.06em}
+  #langLabel small{display:block;color:var(--red-soft);font-size:.62rem;letter-spacing:.26em;text-transform:uppercase;margin-top:2px}
+
+  /* ============ 3D JOURNEY ============ */
+  #journey{height:760vh;position:relative}
+  #scene{position:sticky;top:0;height:100vh;overflow:hidden}
+  #scene canvas{display:block;width:100%;height:100%;cursor:crosshair}
+
+  #intro{
+    position:absolute;top:9vh;left:0;right:0;z-index:5;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    pointer-events:none;padding:0 20px;
+  }
+  #intro h1{
+    font-size:clamp(2.4rem,6vw,4.6rem);font-weight:800;letter-spacing:.22em;
+    color:#fff;text-shadow:0 2px 50px rgba(226,59,48,.35);
+  }
+  #intro h1 span{color:var(--red)}
+  #intro p{
+    margin-top:10px;color:var(--dim);font-size:clamp(.72rem,1.5vw,.92rem);
+    letter-spacing:.26em;text-transform:uppercase;max-width:640px;
+  }
+  #scrollHint{
+    position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);z-index:5;
+    color:var(--red-soft);font-size:.7rem;letter-spacing:.4em;text-transform:uppercase;
+    animation:bob 2.2s ease-in-out infinite;pointer-events:none;white-space:nowrap;
+  }
+  #scrollHint::after{content:"";display:block;width:1px;height:34px;margin:10px auto 0;
+    background:linear-gradient(180deg,var(--red),transparent)}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  #hud{
+    position:absolute;left:30px;top:50%;transform:translateY(-50%);
+    z-index:6;display:flex;align-items:center;gap:16px;pointer-events:none;
+    opacity:0;transition:opacity .5s;
+  }
+  #hud.on{opacity:1}
+  #hudBar{width:2px;height:220px;background:var(--line);position:relative}
+  #hudFill{position:absolute;top:0;left:0;width:100%;background:linear-gradient(180deg,#fff,#c9ccd1);height:0%}
+  #hudDot{position:absolute;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--red);
+    box-shadow:0 0 12px rgba(226,59,48,.9);top:0}
+  #hudText{font-family:Consolas,monospace;font-size:.72rem;color:var(--dim);letter-spacing:.18em}
+  #hudText b{display:block;font-size:1.35rem;color:#fff;font-weight:600}
+  @media(max-width:720px){#hud{left:14px}#hudBar{height:150px}}
+
+  .level{
+    position:absolute;right:7vw;top:50%;z-index:6;width:min(360px,78vw);
+    transform:translateY(-44%);opacity:0;pointer-events:none;
+    transition:opacity .6s ease,transform .6s ease;
+  }
+  .level.on{opacity:1;transform:translateY(-50%)}
+  .level .lv-kicker{
+    color:var(--red-soft);font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;margin-bottom:12px;
+  }
+  .level .lv-code{
+    display:inline-block;font-family:Consolas,monospace;font-size:.68rem;color:#fff;
+    border:1px solid rgba(226,59,48,.55);border-radius:4px;padding:3px 10px;margin-bottom:14px;
+    letter-spacing:.2em;background:rgba(226,59,48,.1);
+  }
+  .level h3{font-size:clamp(1.3rem,2.6vw,1.9rem);font-weight:700;color:#fff;margin-bottom:10px;line-height:1.2}
+  .level p{color:var(--dim);font-size:.9rem;line-height:1.65;border-left:2px solid var(--red);padding-left:16px}
+  @media(max-width:720px){.level{right:50%;transform:translate(50%,-44%);text-align:center}
+    .level.on{transform:translate(50%,-50%)}
+    .level p{border-left:none;padding-left:0}}
+
+  #tip{
+    position:fixed;z-index:60;max-width:300px;
+    background:rgba(17,18,20,.97);border:1px solid rgba(226,59,48,.6);
+    border-radius:10px;padding:15px 17px;pointer-events:none;
+    opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);backdrop-filter:blur(6px);
+  }
+  #tip.show{opacity:1;transform:translateY(0)}
+  #tip h4{color:var(--red-soft);font-size:.9rem;letter-spacing:.08em;margin-bottom:6px}
+  #tip p{color:var(--ink);font-size:.8rem;line-height:1.55}
+  #tip .go{display:block;margin-top:9px;color:var(--dim);font-size:.66rem;letter-spacing:.22em;text-transform:uppercase}
+
+  #no3d{display:none;position:absolute;inset:0;z-index:7;
+    flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #no3d h1{font-size:3rem;letter-spacing:.2em;color:#fff}
+  #no3d p{color:var(--dim);margin-top:12px}
+
+  /* ============ CONTENT ============ */
+  main{position:relative;z-index:2;background:var(--deep)}
+  section{max-width:1040px;margin:0 auto;padding:120px 30px 30px}
+  .kicker{color:var(--red-soft);font-size:.7rem;letter-spacing:.36em;text-transform:uppercase;margin-bottom:16px}
+  section h2{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800;color:#fff;margin-bottom:18px;letter-spacing:.01em}
+  section .lead{color:var(--dim);font-size:1.02rem;line-height:1.75;max-width:720px;margin-bottom:48px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(19,21,23,.6));
+    border:1px solid var(--line);border-radius:12px;padding:26px 24px;
+    transition:transform .3s,border-color .3s,box-shadow .3s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:rgba(226,59,48,.55);
+    box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .card .code{
+    display:inline-block;font-family:Consolas,monospace;font-size:.64rem;color:var(--red-soft);
+    border:1px solid rgba(226,59,48,.35);border-radius:4px;padding:2px 9px;margin-bottom:14px;letter-spacing:.18em;
+  }
+  .card h3{font-size:1rem;color:#fff;margin-bottom:8px;font-weight:600}
+  .card p{font-size:.84rem;color:var(--dim);line-height:1.6}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{
+    background:transparent;border:1px solid var(--line);color:var(--ink);
+    border-radius:999px;padding:10px 22px;font-size:.86rem;transition:all .25s;
+  }
+  .chip:hover{border-color:var(--red);color:#fff;background:rgba(226,59,48,.08)}
+
+  .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:34px}
+  .pillar{border-left:2px solid var(--red);padding:8px 0 8px 22px}
+  .pillar h3{color:#fff;font-size:.98rem;margin-bottom:8px;font-weight:600}
+  .pillar p{color:var(--dim);font-size:.86rem;line-height:1.65}
+
+  .reveal{opacity:0;transform:translateY(36px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.vis{opacity:1;transform:none}
+
+  footer{margin-top:100px;border-top:1px solid var(--line)}
+  .footwrap{
+    max-width:1040px;margin:0 auto;padding:76px 30px 44px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:40px;
+  }
+  footer h3{color:#fff;font-size:.82rem;letter-spacing:.22em;text-transform:uppercase;margin-bottom:18px}
+  footer p,footer a{color:var(--dim);font-size:.9rem;line-height:1.9;text-decoration:none}
+  footer a:hover{color:var(--red-soft)}
+  .copyright{text-align:center;color:#5b6065;font-size:.72rem;padding:24px;border-top:1px solid rgba(38,40,44,.7)}
+  .backtop{display:inline-block;margin-top:16px;color:var(--red-soft);font-size:.72rem;
+    letter-spacing:.26em;text-transform:uppercase;text-decoration:none}
+</style>
+</head>
+<body class="lock">
+
+<nav class="hidden" id="nav">
+  <a class="logo" href="#top">QBIC<span>.</span><small>ARCHITECTS &amp; ENGINEERS</small></a>
+  <div class="links">
+    <a href="#telecoms" data-i18n="nav.telecoms">Telecoms</a>
+    <a href="#permits" data-i18n="nav.permits">Permits</a>
+    <a href="#expertise" data-i18n="nav.expertise">Expertise</a>
+    <a href="#about" data-i18n="nav.about">About</a>
+    <a href="#contact" data-i18n="nav.contact">Contact</a>
+  </div>
+</nav>
+
+<!-- ================= 3D JOURNEY ================= -->
+<div id="journey">
+  <div id="scene">
+    <div id="langUI">
+      <h1>QBIC<span>.</span></h1>
+      <p>Select your region · Kies uw regio · Choisissez votre région</p>
+    </div>
+
+    <div id="intro" class="hide">
+      <h1>QBIC<span>.</span></h1>
+      <p data-i18n="tagline">Architects &amp; engineers — telecom sites · permits · stability · radiation</p>
+    </div>
+    <div id="scrollHint" class="hide" data-i18n="hint">Scroll to descend</div>
+
+    <div id="hud">
+      <div id="hudBar"><div id="hudFill"></div><div id="hudDot"></div></div>
+      <div id="hudText"><b id="alt">100.0 m</b><span data-i18n="altitude">ALTITUDE</span></div>
+    </div>
+
+    <div id="levels"></div>
+
+    <div id="no3d">
+      <h1>QBIC<span style="color:var(--red)">.</span></h1>
+      <p>This experience needs WebGL — scroll down for the full site.</p>
+    </div>
+  </div>
+</div>
+
+<div id="langLabel"><b></b><small></small></div>
+<div id="tip"><h4></h4><p></p><span class="go"></span></div>
+
+<!-- ================= CONTENT ================= -->
+<main id="top">
+
+  <section id="telecoms" class="reveal">
+    <div class="kicker" data-i18n="tc.kicker">Telecoms</div>
+    <h2 data-i18n="tc.h2">Comprehensive solutions for telecom sites</h2>
+    <p class="lead" data-i18n="tc.lead">The telecom sector's most qualitative engineering firm for architecture, stability and radiation research. From the first sketch to the as-built file, every step of a rooftop site or pylon is covered.</p>
+    <div class="grid">
+      <div class="card"><span class="code">NEG</span><h3 data-i18n="tc.c1t">Negotiation</h3><p data-i18n="tc.c1d">Site acquisition support and coordination with owners, operators and authorities.</p></div>
+      <div class="card"><span class="code">LS</span><h3 data-i18n="tc.c2t">Preliminary design</h3><p data-i18n="tc.c2d">First feasibility sketches and configuration of antennas, dishes and supports on the structure.</p></div>
+      <div class="card"><span class="code">BP</span><h3 data-i18n="tc.c3t">Permit</h3><p data-i18n="tc.c3d">Complete permit files for new sites and modifications, aligned with local regulations.</p></div>
+      <div class="card"><span class="code">RHF</span><h3 data-i18n="tc.c4t">Radiation analysis</h3><p data-i18n="tc.c4d">Standardised radiation studies and reporting to support safe deployment and approvals.</p></div>
+      <div class="card"><span class="code">STAB</span><h3 data-i18n="tc.c5t">Stability study</h3><p data-i18n="tc.c5d">Structural capacity checks of masts, rooftops and supports — including reinforcement design.</p></div>
+      <div class="card"><span class="code">CDWG</span><h3 data-i18n="tc.c6t">Construction drawings</h3><p data-i18n="tc.c6d">Detailed, build-ready drawings for steelwork, supports and cable routing.</p></div>
+      <div class="card"><span class="code">AB</span><h3 data-i18n="tc.c7t">As built</h3><p data-i18n="tc.c7d">Verification and documentation of the site exactly as constructed.</p></div>
+      <div class="card"><span class="code">GEN</span><h3 data-i18n="tc.c8t">Generic structures</h3><p data-i18n="tc.c8d">Standardised, repeatable mast and support designs for fast rollout.</p></div>
+      <div class="card"><span class="code">SPC</span><h3 data-i18n="tc.c9t">Special projects</h3><p data-i18n="tc.c9d">Custom engineering when complexity demands more than the standard playbook.</p></div>
+    </div>
+  </section>
+
+  <section id="permits" class="reveal">
+    <div class="kicker" data-i18n="pm.kicker">Permits</div>
+    <h2 data-i18n="pm.h2">Construction projects for private individuals</h2>
+    <p class="lead" data-i18n="pm.lead">You can rely on our expertise — both literally and figuratively. We provide quality solutions with a view to sustainable development: more passive houses, smarter installations and better insulation.</p>
+    <div class="grid">
+      <div class="card"><h3 data-i18n="pm.c1t">With an architect</h3><p data-i18n="pm.c1d">Full architectural guidance for projects that legally require an architect.</p></div>
+      <div class="card"><h3 data-i18n="pm.c2t">Without an architect</h3><p data-i18n="pm.c2d">Permit support for smaller works where no architect is required.</p></div>
+      <div class="card"><h3 data-i18n="pm.c3t">Exemption certificates</h3><p data-i18n="pm.c3d">Certificates confirming your project is exempt from a permit obligation.</p></div>
+      <div class="card"><h3 data-i18n="pm.c4t">Planning advice</h3><p data-i18n="pm.c4d">Advice on zoning, regulations and the feasibility of your plans.</p></div>
+    </div>
+  </section>
+
+  <section id="expertise" class="reveal">
+    <div class="kicker" data-i18n="ex.kicker">Expertise</div>
+    <h2 data-i18n="ex.h2">Expertise from experience and vision</h2>
+    <p class="lead" data-i18n="ex.lead">QBIC provides top-quality architecture, stability and radiation services to telecom operators. We design sites, supply all necessary plans, apply for permits, calculate stability and inspect standardised radiation.</p>
+    <div class="chips">
+      <div class="chip">Telecom Design Services</div>
+      <div class="chip">Fiber Design Services</div>
+      <div class="chip">Digital Twin</div>
+      <div class="chip" data-i18n="ex.maint">Maintenance</div>
+      <div class="chip" data-i18n="ex.safety">Safety Coordination</div>
+      <div class="chip">Photogrammetry</div>
+      <div class="chip" data-i18n="ex.vert">Verticality Checks</div>
+      <div class="chip">Finite Element Analysis</div>
+      <div class="chip" data-i18n="ex.resi">Residential Architecture</div>
+    </div>
+  </section>
+
+  <section id="about" class="reveal">
+    <div class="kicker" data-i18n="ab.kicker">Our vision</div>
+    <h2 data-i18n="ab.h2">Forward-looking quality</h2>
+    <p class="lead" data-i18n="ab.lead">QBIC is a close-knit team of architects and engineers that focuses on quality and knowledge development. We are inspired today by the quality of life of future generations. Choosing QBIC is choosing professionals who like to work for people who like to live.</p>
+    <div class="pillars">
+      <div class="pillar"><h3 data-i18n="ab.p1t">Site design &amp; permitting</h3><p data-i18n="ab.p1d">End-to-end engineering support, from initial design to permit-ready documentation and stakeholder coordination.</p></div>
+      <div class="pillar"><h3 data-i18n="ab.p2t">Compliance &amp; radiation studies</h3><p data-i18n="ab.p2d">Clear assessments and reporting to support safe deployment, approvals and operational continuity.</p></div>
+      <div class="pillar"><h3 data-i18n="ab.p3t">Structural &amp; stability engineering</h3><p data-i18n="ab.p3d">Capacity checks, as-built verification, targeted reinforcement design and advanced modelling when complexity demands it.</p></div>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <div class="footwrap">
+      <div>
+        <h3>QBIC</h3>
+        <p><span data-i18n="ft.pro">For professionals in the telecom sector.</span><br><span data-i18n="ft.priv">For private individuals with construction plans.</span></p>
+        <a class="backtop" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" data-i18n="ft.back">↑ Back to the mast</a>
+      </div>
+      <div>
+        <h3>Sitemap</h3>
+        <p>
+          <a href="#telecoms" data-i18n="nav.telecoms">Telecoms</a><br>
+          <a href="#permits" data-i18n="nav.permits">Permits</a><br>
+          <a href="#expertise" data-i18n="nav.expertise">Expertise</a><br>
+          <a href="#about" data-i18n="nav.about">About us</a>
+        </p>
+      </div>
+      <div>
+        <h3 data-i18n="ft.contact">Contact us</h3>
+        <p>
+          Beekstraat 6,<br><span data-i18n="ft.city">9030 Ghent, Belgium</span><br>
+          <a href="tel:+32496201292">+32 496 201 292</a><br>
+          <a href="mailto:inne.lissens@qbic.gent">inne.lissens@qbic.gent</a>
+        </p>
+      </div>
+    </div>
+    <div class="copyright" data-i18n="ft.copy">© 2026 QBIC — Interactive template demo. Content from qbic.gent.</div>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= I18N ================= */
+
+var I18N = {
+en:{
+  "nav.telecoms":"Telecoms","nav.permits":"Permits","nav.expertise":"Expertise","nav.about":"About","nav.contact":"Contact",
+  "tagline":"Architects & engineers — telecom sites · permits · stability · radiation",
+  "hint":"Scroll to descend","altitude":"ALTITUDE","explore":"Click to explore →",
+  "tc.kicker":"Telecoms","tc.h2":"Comprehensive solutions for telecom sites",
+  "tc.lead":"The telecom sector's most qualitative engineering firm for architecture, stability and radiation research. From the first sketch to the as-built file, every step of a rooftop site or pylon is covered.",
+  "tc.c1t":"Negotiation","tc.c1d":"Site acquisition support and coordination with owners, operators and authorities.",
+  "tc.c2t":"Preliminary design","tc.c2d":"First feasibility sketches and configuration of antennas, dishes and supports on the structure.",
+  "tc.c3t":"Permit","tc.c3d":"Complete permit files for new sites and modifications, aligned with local regulations.",
+  "tc.c4t":"Radiation analysis","tc.c4d":"Standardised radiation studies and reporting to support safe deployment and approvals.",
+  "tc.c5t":"Stability study","tc.c5d":"Structural capacity checks of masts, rooftops and supports — including reinforcement design.",
+  "tc.c6t":"Construction drawings","tc.c6d":"Detailed, build-ready drawings for steelwork, supports and cable routing.",
+  "tc.c7t":"As built","tc.c7d":"Verification and documentation of the site exactly as constructed.",
+  "tc.c8t":"Generic structures","tc.c8d":"Standardised, repeatable mast and support designs for fast rollout.",
+  "tc.c9t":"Special projects","tc.c9d":"Custom engineering when complexity demands more than the standard playbook.",
+  "pm.kicker":"Permits","pm.h2":"Construction projects for private individuals",
+  "pm.lead":"You can rely on our expertise — both literally and figuratively. We provide quality solutions with a view to sustainable development: more passive houses, smarter installations and better insulation.",
+  "pm.c1t":"With an architect","pm.c1d":"Full architectural guidance for projects that legally require an architect.",
+  "pm.c2t":"Without an architect","pm.c2d":"Permit support for smaller works where no architect is required.",
+  "pm.c3t":"Exemption certificates","pm.c3d":"Certificates confirming your project is exempt from a permit obligation.",
+  "pm.c4t":"Planning advice","pm.c4d":"Advice on zoning, regulations and the feasibility of your plans.",
+  "ex.kicker":"Expertise","ex.h2":"Expertise from experience and vision",
+  "ex.lead":"QBIC provides top-quality architecture, stability and radiation services to telecom operators. We design sites, supply all necessary plans, apply for permits, calculate stability and inspect standardised radiation.",
+  "ex.maint":"Maintenance","ex.safety":"Safety Coordination","ex.vert":"Verticality Checks","ex.resi":"Residential Architecture",
+  "ab.kicker":"Our vision","ab.h2":"Forward-looking quality",
+  "ab.lead":"QBIC is a close-knit team of architects and engineers that focuses on quality and knowledge development. We are inspired today by the quality of life of future generations. Choosing QBIC is choosing professionals who like to work for people who like to live.",
+  "ab.p1t":"Site design & permitting","ab.p1d":"End-to-end engineering support, from initial design to permit-ready documentation and stakeholder coordination.",
+  "ab.p2t":"Compliance & radiation studies","ab.p2d":"Clear assessments and reporting to support safe deployment, approvals and operational continuity.",
+  "ab.p3t":"Structural & stability engineering","ab.p3d":"Capacity checks, as-built verification, targeted reinforcement design and advanced modelling when complexity demands it.",
+  "ft.pro":"For professionals in the telecom sector.","ft.priv":"For private individuals with construction plans.",
+  "ft.back":"↑ Back to the mast","ft.contact":"Contact us","ft.city":"9030 Ghent, Belgium",
+  "ft.copy":"© 2026 QBIC — Interactive template demo. Content from qbic.gent."
+},
+nl:{
+  "nav.telecoms":"Telecom","nav.permits":"Vergunningen","nav.expertise":"Expertise","nav.about":"Over ons","nav.contact":"Contact",
+  "tagline":"Architecten & ingenieurs — telecomsites · vergunningen · stabiliteit · straling",
+  "hint":"Scroll om af te dalen","altitude":"HOOGTE","explore":"Klik om te ontdekken →",
+  "tc.kicker":"Telecom","tc.h2":"Totaaloplossingen voor telecomsites",
+  "tc.lead":"Het meest kwalitatieve ingenieursbureau van de telecomsector voor architectuur, stabiliteit en stralingsonderzoek. Van de eerste schets tot het as-built dossier dekken we elke stap van een daksite of pyloon.",
+  "tc.c1t":"Onderhandeling","tc.c1d":"Ondersteuning bij siteverwerving en coördinatie met eigenaars, operatoren en overheden.",
+  "tc.c2t":"Voorontwerp","tc.c2d":"Eerste haalbaarheidsschetsen en configuratie van antennes, schotels en steunen op de structuur.",
+  "tc.c3t":"Vergunning","tc.c3d":"Volledige vergunningsdossiers voor nieuwe sites en wijzigingen, conform de lokale regelgeving.",
+  "tc.c4t":"Stralingsanalyse","tc.c4d":"Gestandaardiseerde stralingsstudies en rapportering voor een veilige uitrol en goedkeuringen.",
+  "tc.c5t":"Stabiliteitsstudie","tc.c5d":"Structurele controle van masten, daken en steunen — inclusief versterkingsontwerp.",
+  "tc.c6t":"Uitvoeringstekeningen","tc.c6d":"Gedetailleerde, bouwklare tekeningen voor staalbouw, steunen en kabeltracés.",
+  "tc.c7t":"As built","tc.c7d":"Verificatie en documentatie van de site exact zoals gebouwd.",
+  "tc.c8t":"Generieke structuren","tc.c8d":"Gestandaardiseerde, herhaalbare mast- en steunontwerpen voor snelle uitrol.",
+  "tc.c9t":"Speciale projecten","tc.c9d":"Maatwerkengineering wanneer complexiteit meer vraagt dan het standaard draaiboek.",
+  "pm.kicker":"Vergunningen","pm.h2":"Bouwprojecten voor particulieren",
+  "pm.lead":"U kunt op onze expertise rekenen — letterlijk en figuurlijk. Wij leveren kwaliteitsvolle oplossingen met oog voor duurzame ontwikkeling: meer passiefhuizen, slimmere installaties en betere isolatie.",
+  "pm.c1t":"Met architect","pm.c1d":"Volledige architecturale begeleiding voor projecten waarvoor een architect wettelijk vereist is.",
+  "pm.c2t":"Zonder architect","pm.c2d":"Vergunningsondersteuning voor kleinere werken waarvoor geen architect nodig is.",
+  "pm.c3t":"Vrijstellingsattesten","pm.c3d":"Attesten die bevestigen dat uw project vrijgesteld is van de vergunningsplicht.",
+  "pm.c4t":"Planadvies","pm.c4d":"Advies over bestemming, regelgeving en de haalbaarheid van uw plannen.",
+  "ex.kicker":"Expertise","ex.h2":"Expertise uit ervaring en visie",
+  "ex.lead":"QBIC levert architectuur-, stabiliteits- en stralingsdiensten van topkwaliteit aan telecomoperatoren. We ontwerpen sites, leveren alle nodige plannen, vragen vergunningen aan, berekenen stabiliteit en controleren de gestandaardiseerde straling.",
+  "ex.maint":"Onderhoud","ex.safety":"Veiligheidscoördinatie","ex.vert":"Verticaliteitscontroles","ex.resi":"Woningarchitectuur",
+  "ab.kicker":"Onze visie","ab.h2":"Toekomstgerichte kwaliteit",
+  "ab.lead":"QBIC is een hecht team van architecten en ingenieurs dat inzet op kwaliteit en kennisontwikkeling. We laten ons vandaag inspireren door de levenskwaliteit van toekomstige generaties. Kiezen voor QBIC is kiezen voor professionals die graag werken voor mensen die graag leven.",
+  "ab.p1t":"Siteontwerp & vergunningen","ab.p1d":"End-to-end engineeringondersteuning, van eerste ontwerp tot vergunningsklaar dossier en coördinatie met alle betrokkenen.",
+  "ab.p2t":"Conformiteit & stralingsstudies","ab.p2d":"Heldere beoordelingen en rapportering voor een veilige uitrol, goedkeuringen en operationele continuïteit.",
+  "ab.p3t":"Structuur & stabiliteit","ab.p3d":"Capaciteitscontroles, as-built verificatie, gerichte versterkingsontwerpen en geavanceerde modellering wanneer nodig.",
+  "ft.pro":"Voor professionals in de telecomsector.","ft.priv":"Voor particulieren met bouwplannen.",
+  "ft.back":"↑ Terug naar de mast","ft.contact":"Contacteer ons","ft.city":"9030 Gent, België",
+  "ft.copy":"© 2026 QBIC — Interactieve templatedemo. Inhoud van qbic.gent."
+},
+fr:{
+  "nav.telecoms":"Télécoms","nav.permits":"Permis","nav.expertise":"Expertise","nav.about":"À propos","nav.contact":"Contact",
+  "tagline":"Architectes & ingénieurs — sites télécoms · permis · stabilité · rayonnement",
+  "hint":"Faites défiler pour descendre","altitude":"ALTITUDE","explore":"Cliquez pour explorer →",
+  "tc.kicker":"Télécoms","tc.h2":"Des solutions complètes pour les sites télécoms",
+  "tc.lead":"Le bureau d'études le plus qualitatif du secteur télécom pour l'architecture, la stabilité et l'étude du rayonnement. Du premier croquis au dossier as-built, chaque étape d'un site en toiture ou d'un pylône est couverte.",
+  "tc.c1t":"Négociation","tc.c1d":"Accompagnement à l'acquisition de sites et coordination avec propriétaires, opérateurs et autorités.",
+  "tc.c2t":"Avant-projet","tc.c2d":"Premières esquisses de faisabilité et configuration des antennes, paraboles et supports sur la structure.",
+  "tc.c3t":"Permis","tc.c3d":"Dossiers de permis complets pour nouveaux sites et modifications, conformes à la réglementation locale.",
+  "tc.c4t":"Analyse de rayonnement","tc.c4d":"Études de rayonnement normalisées et rapports pour un déploiement sûr et les approbations.",
+  "tc.c5t":"Étude de stabilité","tc.c5d":"Vérification structurelle des mâts, toitures et supports — y compris le dimensionnement des renforts.",
+  "tc.c6t":"Plans d'exécution","tc.c6d":"Plans détaillés et prêts à construire pour la charpente métallique, les supports et le cheminement des câbles.",
+  "tc.c7t":"As built","tc.c7d":"Vérification et documentation du site tel que construit.",
+  "tc.c8t":"Structures génériques","tc.c8d":"Conceptions de mâts standardisées et reproductibles pour un déploiement rapide.",
+  "tc.c9t":"Projets spéciaux","tc.c9d":"Ingénierie sur mesure quand la complexité dépasse le scénario standard.",
+  "pm.kicker":"Permis","pm.h2":"Projets de construction pour particuliers",
+  "pm.lead":"Vous pouvez compter sur notre expertise — au sens propre comme au figuré. Nous fournissons des solutions de qualité dans une optique de développement durable : plus de maisons passives, des installations plus intelligentes et une meilleure isolation.",
+  "pm.c1t":"Avec architecte","pm.c1d":"Accompagnement architectural complet pour les projets qui exigent légalement un architecte.",
+  "pm.c2t":"Sans architecte","pm.c2d":"Aide au permis pour les petits travaux ne nécessitant pas d'architecte.",
+  "pm.c3t":"Attestations d'exemption","pm.c3d":"Attestations confirmant que votre projet est dispensé de permis.",
+  "pm.c4t":"Conseil en planification","pm.c4d":"Conseils sur le zonage, la réglementation et la faisabilité de vos plans.",
+  "ex.kicker":"Expertise","ex.h2":"Une expertise née de l'expérience et de la vision",
+  "ex.lead":"QBIC fournit aux opérateurs télécoms des services d'architecture, de stabilité et de rayonnement de premier ordre. Nous concevons les sites, fournissons tous les plans nécessaires, demandons les permis, calculons la stabilité et contrôlons le rayonnement normalisé.",
+  "ex.maint":"Maintenance","ex.safety":"Coordination sécurité","ex.vert":"Contrôles de verticalité","ex.resi":"Architecture résidentielle",
+  "ab.kicker":"Notre vision","ab.h2":"La qualité tournée vers l'avenir",
+  "ab.lead":"QBIC est une équipe soudée d'architectes et d'ingénieurs misant sur la qualité et le développement des connaissances. Nous nous inspirons aujourd'hui de la qualité de vie des générations futures. Choisir QBIC, c'est choisir des professionnels qui aiment travailler pour des gens qui aiment vivre.",
+  "ab.p1t":"Conception de sites & permis","ab.p1d":"Support d'ingénierie de bout en bout, de la conception initiale au dossier prêt pour permis et à la coordination des parties prenantes.",
+  "ab.p2t":"Conformité & études de rayonnement","ab.p2d":"Évaluations et rapports clairs pour un déploiement sûr, les approbations et la continuité opérationnelle.",
+  "ab.p3t":"Structure & stabilité","ab.p3d":"Vérifications de capacité, contrôle as-built, renforts ciblés et modélisation avancée quand la complexité l'exige.",
+  "ft.pro":"Pour les professionnels du secteur télécom.","ft.priv":"Pour les particuliers avec des projets de construction.",
+  "ft.back":"↑ Retour au mât","ft.contact":"Contactez-nous","ft.city":"9030 Gand, Belgique",
+  "ft.copy":"© 2026 QBIC — Démo de template interactif. Contenu de qbic.gent."
+}
+};
+
+var LEVELS_TXT = {
+en:[
+  {k:"Comprehensive solutions for telecom sites", t:"One partner, the whole mast",
+   d:"From the first sketch to the as-built file — every QBIC service lives at a level of this pylon. Keep descending."},
+  {k:"Telecom services", t:"Design & radiation analysis",
+   d:"Antenna configurations are designed at the head of the mast — and every site gets a standardised radiation study."},
+  {k:"Telecom services", t:"Permit",
+   d:"Complete permit files for new sites and modifications, aligned with local regulations."},
+  {k:"Telecom services", t:"Construction drawings",
+   d:"Build-ready drawings for steelwork, antenna mounts, supports and cable routing."},
+  {k:"Telecom services", t:"Stability study",
+   d:"Structural capacity checks of masts, rooftops and supports — finite element analysis when complexity demands it."},
+  {k:"Telecom services", t:"As built & generic structures",
+   d:"Verification of the site exactly as constructed, plus standardised mast designs for fast rollout."},
+  {k:"Ground level", t:"Solid foundations since day one",
+   d:"A close-knit team of architects and engineers in Ghent. Hover the glowing red points around the base to explore."}
+],
+nl:[
+  {k:"Totaaloplossingen voor telecomsites", t:"Eén partner, de hele mast",
+   d:"Van de eerste schets tot het as-built dossier — elke QBIC-dienst leeft op een niveau van deze pyloon. Blijf afdalen."},
+  {k:"Telecomdiensten", t:"Ontwerp & stralingsanalyse",
+   d:"Antenneconfiguraties worden ontworpen aan de kop van de mast — en elke site krijgt een gestandaardiseerde stralingsstudie."},
+  {k:"Telecomdiensten", t:"Vergunning",
+   d:"Volledige vergunningsdossiers voor nieuwe sites en wijzigingen, conform de lokale regelgeving."},
+  {k:"Telecomdiensten", t:"Uitvoeringstekeningen",
+   d:"Bouwklare tekeningen voor staalbouw, antennesteunen en kabeltracés."},
+  {k:"Telecomdiensten", t:"Stabiliteitsstudie",
+   d:"Structurele controle van masten, daken en steunen — met eindige-elementenanalyse wanneer nodig."},
+  {k:"Telecomdiensten", t:"As built & generieke structuren",
+   d:"Verificatie van de site exact zoals gebouwd, plus gestandaardiseerde mastontwerpen voor snelle uitrol."},
+  {k:"Maaiveld", t:"Stevige funderingen van dag één",
+   d:"Een hecht team van architecten en ingenieurs in Gent. Beweeg over de rode punten rond de voet om te ontdekken."}
+],
+fr:[
+  {k:"Des solutions complètes pour les sites télécoms", t:"Un seul partenaire, tout le mât",
+   d:"Du premier croquis au dossier as-built — chaque service QBIC vit à un niveau de ce pylône. Continuez la descente."},
+  {k:"Services télécoms", t:"Conception & analyse de rayonnement",
+   d:"Les configurations d'antennes se conçoivent en tête de mât — et chaque site reçoit une étude de rayonnement normalisée."},
+  {k:"Services télécoms", t:"Permis",
+   d:"Dossiers de permis complets pour nouveaux sites et modifications, conformes à la réglementation locale."},
+  {k:"Services télécoms", t:"Plans d'exécution",
+   d:"Plans prêts à construire pour la charpente, les supports d'antennes et le cheminement des câbles."},
+  {k:"Services télécoms", t:"Étude de stabilité",
+   d:"Vérification structurelle des mâts, toitures et supports — avec analyse par éléments finis si nécessaire."},
+  {k:"Services télécoms", t:"As built & structures génériques",
+   d:"Vérification du site tel que construit, plus des conceptions de mâts standardisées pour un déploiement rapide."},
+  {k:"Niveau du sol", t:"Des fondations solides depuis le premier jour",
+   d:"Une équipe soudée d'architectes et d'ingénieurs à Gand. Survolez les points rouges autour de la base pour explorer."}
+]
+};
+
+var MARKERS_TXT = {
+en:[
+  {t:"Antenna head (4G/5G)", d:"Three-sector panel antennas on the head frame. QBIC designs the configuration and performs the radiation analysis (RHF)."},
+  {t:"Second antenna level", d:"Extra operators share the mast on lower head frames — engineered with digital-twin modelling and photogrammetry."},
+  {t:"Work platform", d:"Safe access for riggers and crews — safety coordination, maintenance and verticality checks."},
+  {t:"Foundation — QBIC HQ", d:"Beekstraat 6, 9030 Ghent, Belgium · +32 496 201 292 · inne.lissens@qbic.gent"},
+  {t:"Equipment cabinet", d:"Radio and transmission equipment at grade — included in the permit file (BP) and as-built documentation."}
+],
+nl:[
+  {t:"Antennekop (4G/5G)", d:"Driesector-paneelantennes op het kopframe. QBIC ontwerpt de configuratie en voert de stralingsanalyse (RHF) uit."},
+  {t:"Tweede antenneniveau", d:"Extra operatoren delen de mast op lagere kopframes — ontworpen met digital-twin-modellering en fotogrammetrie."},
+  {t:"Werkplatform", d:"Veilige toegang voor riggers en ploegen — veiligheidscoördinatie, onderhoud en verticaliteitscontroles."},
+  {t:"Fundering — QBIC HQ", d:"Beekstraat 6, 9030 Gent, België · +32 496 201 292 · inne.lissens@qbic.gent"},
+  {t:"Apparatuurkast", d:"Radio- en transmissieapparatuur op maaiveld — opgenomen in het vergunningsdossier (BP) en het as-built dossier."}
+],
+fr:[
+  {t:"Tête d'antennes (4G/5G)", d:"Antennes panneaux trisectorielles sur le cadre de tête. QBIC conçoit la configuration et réalise l'analyse de rayonnement (RHF)."},
+  {t:"Deuxième niveau d'antennes", d:"D'autres opérateurs partagent le mât sur des cadres inférieurs — conçus par jumeau numérique et photogrammétrie."},
+  {t:"Plateforme de travail", d:"Accès sûr pour les monteurs et les équipes — coordination sécurité, maintenance et contrôles de verticalité."},
+  {t:"Fondation — QBIC HQ", d:"Beekstraat 6, 9030 Gand, Belgique · +32 496 201 292 · inne.lissens@qbic.gent"},
+  {t:"Armoire d'équipements", d:"Équipements radio et transmission au sol — repris dans le dossier de permis (BP) et le dossier as-built."}
+]
+};
+
+var lang = "en";
+
+function applyLang(code){
+  lang = code;
+  document.documentElement.setAttribute("lang", code);
+  var dict = I18N[code];
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var key = el.getAttribute("data-i18n");
+    if (dict[key]) el.textContent = dict[key];
+  });
+  LEVELS.forEach(function(l,i){
+    var txt = LEVELS_TXT[code][i];
+    l.el.querySelector(".lv-kicker").textContent = txt.k;
+    l.el.querySelector("h3").textContent = txt.t;
+    l.el.querySelector("p").textContent = txt.d;
+  });
+  MARKERS.forEach(function(m,i){
+    m.title = MARKERS_TXT[code][i].t;
+    m.desc  = MARKERS_TXT[code][i].d;
+  });
+}
+
+/* ================= LEVELS / MARKERS ================= */
+
+var LEVELS = [
+  {y:100, code:""},
+  {y:88,  code:"LS · RHF"},
+  {y:72,  code:"BP"},
+  {y:58,  code:"CDWG"},
+  {y:44,  code:"STAB"},
+  {y:26,  code:"AB · GEN"},
+  {y:6,   code:"QBIC"}
+];
+var MARKERS = [
+  {pos:[0,104.5,0],    target:"#telecoms",  title:"", desc:""},
+  {pos:[3.5,87.5,-2.0],target:"#expertise", title:"", desc:""},
+  {pos:[-2.9,45.8,1.7],target:"#expertise", title:"", desc:""},
+  {pos:[3.5,1.4,3.1],  target:"#contact",   title:"", desc:""},
+  {pos:[1.3,2.3,-1.2], target:"#permits",   title:"", desc:""}
+];
+
+var levelsBox = document.getElementById("levels");
+LEVELS.forEach(function(l,i){
+  var d = document.createElement("div");
+  d.className = "level";
+  d.innerHTML =
+    '<div class="lv-kicker"></div>'+
+    (l.code ? '<span class="lv-code">'+l.code+'</span>' : '')+
+    '<h3></h3><p></p>';
+  levelsBox.appendChild(d);
+  l.el = d;
+});
+applyLang("en");
+
+/* ================= REVEAL ================= */
+
+if ("IntersectionObserver" in window){
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add("vis"); io.unobserve(e.target); }
+    });
+  },{threshold:0.12});
+  document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+}else{
+  document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("vis"); });
+}
+
+/* ================= THREE ================= */
+
+var sceneDiv = document.getElementById("scene");
+var renderer, scene, camera, cloud, markerCloud, stars, brightStars;
+var uniforms, markerUniforms;
+var supported = true;
+
+try{
+  if (typeof THREE === "undefined") throw new Error("three missing");
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  if (!renderer.getContext()) throw new Error("no webgl");
+}catch(e){
+  supported = false;
+  document.getElementById("no3d").style.display = "flex";
+  document.getElementById("langUI").style.display = "none";
+  document.body.classList.remove("lock");
+  document.getElementById("nav").classList.remove("hidden");
+}
+
+if (supported){
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+sceneDiv.insertBefore(renderer.domElement, sceneDiv.firstChild);
+
+scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0c0e, 0.0035);
+camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 1400);
+
+/* ---------- palette ---------- */
+var white    = [0.92, 0.93, 0.95];
+var greyMid  = [0.55, 0.57, 0.60];
+var greyDim  = [0.33, 0.35, 0.38];
+var concrete = [0.62, 0.63, 0.65];
+var red      = [0.94, 0.27, 0.21];
+var groundC  = [0.16, 0.17, 0.19];
+var flFill   = [0.80, 0.81, 0.84];   /* Flanders dots          */
+var waFill   = [0.50, 0.52, 0.56];   /* Wallonia dots          */
+var outFill  = [0.25, 0.26, 0.29];   /* outside Belgium dots   */
+
+/* ---------- PYLON point cloud ---------- */
+var P = [], C = [], S = [], PH = [];
+
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function pt(x,y,z,c,s,pulse){
+  P.push(x,y,z); C.push(c[0],c[1],c[2]); S.push(s||1); PH.push(pulse||0);
+}
+function tube(a,b,spacing,tr,c,s,perStep){
+  var dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+  var len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+  var n=Math.max(1,Math.round(len/spacing));
+  var m=perStep||2;
+  for(var i=0;i<=n;i++){
+    var t=i/n;
+    for(var j=0;j<m;j++){
+      pt(a[0]+dx*t+rnd(-tr,tr), a[1]+dy*t+rnd(-tr,tr), a[2]+dz*t+rnd(-tr,tr),
+         c, s*rnd(0.55,1.6), 0);
+    }
+  }
+}
+function ringY(cx,cy,cz,r,spacing,c,s,tr){
+  var n=Math.max(8,Math.round(2*Math.PI*r/spacing));
+  tr=tr||0;
+  for(var i=0;i<n;i++){
+    var a=i/n*Math.PI*2;
+    pt(cx+Math.sin(a)*r+rnd(-tr,tr), cy+rnd(-tr,tr), cz+Math.cos(a)*r+rnd(-tr,tr), c, s*rnd(0.6,1.5), 0);
+  }
+}
+var H_BASE=1.0, H_TOP=100, R_LEG=2.6;
+function legAng(k){ return k*Math.PI*2/3 - Math.PI/6; }
+function legPos(k,y){
+  var a=legAng(k);
+  return [Math.sin(a)*R_LEG, y, Math.cos(a)*R_LEG];
+}
+function triDeck(y,r,c,s,step){
+  var corners=[];
+  for(var k=0;k<3;k++){
+    var a=legAng(k);
+    corners.push([Math.sin(a)*r, Math.cos(a)*r]);
+  }
+  for(var u=0;u<=1;u+=step){
+    for(var v=0;v<=1-u;v+=step){
+      var w=1-u-v;
+      var x=corners[0][0]*u+corners[1][0]*v+corners[2][0]*w;
+      var z=corners[0][1]*u+corners[1][1]*v+corners[2][1]*w;
+      pt(x,y+rnd(-0.05,0.05),z,c,s*rnd(0.6,1.4),0);
+    }
+  }
+}
+
+for(var k=0;k<3;k++) tube(legPos(k,H_BASE), legPos(k,H_TOP), 0.20, 0.15, white, 1.15, 2);
+for(var k2=0;k2<3;k2++){
+  for(var fy=13;fy<H_TOP;fy+=12){
+    var lp2=legPos(k2,fy);
+    ringY(lp2[0],lp2[1],lp2[2],0.42,0.14,white,1.5,0.05);
+  }
+}
+var PANEL=4.5;
+for(var f=0;f<3;f++){
+  var g=(f+1)%3, flip=false;
+  for(var py=H_BASE;py<H_TOP-PANEL;py+=PANEL){
+    tube(legPos(f,py), legPos(g,py), 0.30, 0.055, greyMid, 0.85, 1);
+    if (flip) tube(legPos(f,py), legPos(g,py+PANEL), 0.32, 0.05, greyMid, 0.8, 1);
+    else      tube(legPos(g,py), legPos(f,py+PANEL), 0.32, 0.05, greyMid, 0.8, 1);
+    flip=!flip;
+  }
+  tube(legPos(f,H_TOP), legPos(g,H_TOP), 0.28, 0.055, white, 0.95, 1);
+}
+tube([ 0.26,H_BASE,0],[ 0.26,H_TOP,0],0.30,0.03,greyDim,0.7,1);
+tube([-0.26,H_BASE,0],[-0.26,H_TOP,0],0.30,0.03,greyDim,0.7,1);
+for(var ry=H_BASE+1;ry<H_TOP;ry+=1.15) tube([-0.26,ry,0],[0.26,ry,0],0.16,0.02,greyDim,0.65,1);
+tube([0,H_BASE,-0.55],[0,H_TOP-2,-0.55],0.26,0.06,greyDim,0.75,1);
+
+function antennaLevel(yBot,yTop,deck){
+  for(var k=0;k<3;k++){
+    var a=legAng(k), sa=Math.sin(a), ca=Math.cos(a);
+    tube([sa*3.3,yBot,ca*3.3],[sa*3.3,yTop,ca*3.3],0.18,0.06,white,1.0,1);
+    tube([sa*R_LEG,yBot+0.3,ca*R_LEG],[sa*3.3,yBot+0.3,ca*3.3],0.2,0.04,greyMid,0.8,1);
+    tube([sa*R_LEG,yTop-0.3,ca*R_LEG],[sa*3.3,yTop-0.3,ca*3.3],0.2,0.04,greyMid,0.8,1);
+    var tx=ca, tz=-sa;
+    [-0.62,0.62].forEach(function(off){
+      tube([sa*3.9+tx*off, yBot+0.25, ca*3.9+tz*off],
+           [sa*3.9+tx*off, yTop-0.25, ca*3.9+tz*off], 0.14, 0.11, white, 1.35, 2);
+    });
+  }
+  for(var e=0;e<3;e++){
+    var e2=(e+1)%3, a1=legAng(e), a2=legAng(e2);
+    tube([Math.sin(a1)*3.3,yBot,Math.cos(a1)*3.3],[Math.sin(a2)*3.3,yBot,Math.cos(a2)*3.3],0.24,0.04,greyMid,0.85,1);
+    tube([Math.sin(a1)*3.3,yTop,Math.cos(a1)*3.3],[Math.sin(a2)*3.3,yTop,Math.cos(a2)*3.3],0.24,0.04,greyMid,0.85,1);
+  }
+  if (deck) triDeck(yBot+0.15, 2.5, red, 0.9, 0.09);
+}
+antennaLevel(96.5,100.5,false);
+antennaLevel(85.5,89.5,true);
+tube([0,H_TOP,0],[0,H_TOP+5,0],0.22,0.07,white,1.1,1);
+pt(0,H_TOP+5.6,0,red,3.4,1);
+
+triDeck(45,3.1,red,0.95,0.075);
+for(var pk=0;pk<3;pk++){
+  var pa=legAng(pk);
+  tube([Math.sin(pa)*3.1,45,Math.cos(pa)*3.1],[Math.sin(pa)*3.1,46.1,Math.cos(pa)*3.1],0.18,0.03,greyMid,0.8,1);
+}
+for(var pe=0;pe<3;pe++){
+  var pe2=(pe+1)%3, b1=legAng(pe), b2=legAng(pe2);
+  tube([Math.sin(b1)*3.1,46.1,Math.cos(b1)*3.1],[Math.sin(b2)*3.1,46.1,Math.cos(b2)*3.1],0.26,0.03,greyMid,0.8,1);
+}
+
+var PX=3.8, PZ0=-3.2, PZ1=3.8;
+for(var px2=-PX;px2<=PX;px2+=0.38){
+  for(var pz2=PZ0;pz2<=PZ1;pz2+=0.38){
+    pt(px2+rnd(-0.05,0.05), H_BASE+rnd(-0.03,0.03), pz2+rnd(-0.05,0.05), concrete, 0.85*rnd(0.6,1.3), 0);
+  }
+}
+for(var sy=0;sy<=H_BASE;sy+=0.3){
+  for(var sx=-PX;sx<=PX;sx+=0.38){
+    pt(sx, sy, PZ0, concrete, 0.8*rnd(0.6,1.2), 0);
+    pt(sx, sy, PZ1, concrete, 0.8*rnd(0.6,1.2), 0);
+  }
+  for(var sz=PZ0;sz<=PZ1;sz+=0.38){
+    pt( PX, sy, sz, concrete, 0.8*rnd(0.6,1.2), 0);
+    pt(-PX, sy, sz, concrete, 0.8*rnd(0.6,1.2), 0);
+  }
+}
+for(var fk=0;fk<3;fk++){
+  var fp=legPos(fk,H_BASE+0.06);
+  ringY(fp[0],fp[1],fp[2],0.55,0.12,white,1.4,0.03);
+  ringY(fp[0],fp[1]+0.1,fp[2],0.38,0.16,white,1.6,0.02);
+}
+for(var ex=0.7;ex<=1.9;ex+=0.26){
+  for(var ez=-1.8;ez<=-0.6;ez+=0.26){
+    for(var ey=H_BASE;ey<=H_BASE+1.5;ey+=0.24){
+      pt(ex,ey,ez,greyMid,0.8*rnd(0.6,1.3),0);
+    }
+  }
+}
+pt(0.68,H_BASE+0.9,-1.2,red,2.0,1);
+for(var gr=5; gr<=52; gr+=3.6) ringY(0,0,0,gr, 1.0+gr*0.05, groundC, 0.75, 0.1);
+for(var ga=0;ga<14;ga++){
+  var aa=ga/14*Math.PI*2;
+  tube([Math.sin(aa)*5.5,0,Math.cos(aa)*5.5],[Math.sin(aa)*52,0,Math.cos(aa)*52],2.6,0.1,[0.12,0.13,0.15],0.7,1);
+}
+
+/* ---------- BELGIUM MAP (dot positions for the morph source) ---------- */
+
+/* simplified outline (lon,lat) and Flanders/Wallonia boundary */
+var BE=[[2.55,51.07],[2.97,51.25],[3.37,51.37],[3.52,51.25],[3.79,51.21],[4.24,51.35],
+        [4.66,51.43],[5.10,51.43],[5.24,51.31],[5.57,51.22],[5.84,51.16],[5.70,50.80],
+        [6.02,50.75],[6.27,50.62],[6.40,50.33],[6.14,50.13],[5.97,49.91],[5.89,49.66],
+        [5.47,49.51],[4.86,49.79],[4.87,50.15],[4.69,49.99],[4.44,49.94],[4.14,49.98],
+        [4.21,50.27],[3.71,50.30],[3.27,50.49],[3.18,50.74],[2.86,50.76],[2.63,50.81],[2.55,51.07]];
+var DIV=[[2.86,50.76],[3.25,50.73],[3.65,50.72],[4.10,50.69],[4.60,50.72],
+         [5.00,50.71],[5.45,50.78],[5.90,50.76],[6.02,50.75]];
+
+function inBE(lon,lat){
+  var inside=false;
+  for(var i=0,j=BE.length-1;i<BE.length;j=i++){
+    var xi=BE[i][0],yi=BE[i][1],xj=BE[j][0],yj=BE[j][1];
+    if(((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function divLat(lon){
+  if(lon<=DIV[0][0]) return DIV[0][1];
+  for(var i=0;i<DIV.length-1;i++){
+    if(lon>=DIV[i][0] && lon<=DIV[i+1][0]){
+      var t=(lon-DIV[i][0])/(DIV[i+1][0]-DIV[i][0]);
+      return DIV[i][1]+(DIV[i+1][1]-DIV[i][1])*t;
+    }
+  }
+  return DIV[DIV.length-1][1];
+}
+function regionAt(lon,lat){
+  if(!inBE(lon,lat)) return "en";
+  return lat>divLat(lon) ? "nl" : "fr";
+}
+
+/* map -> world transform: tilted plane for a 3D feel */
+var SX=10.5, SY=15, YC=44, LONC=4.5, LATC=50.45;
+var TILT_S=0.3146, TILT_C=0.9492;   /* sin/cos of ~18 degrees */
+function mapWorld(lon,lat){
+  var dx=(lon-LONC)*SX, dy=(lat-LATC)*SY;
+  return [dx, YC+dy*TILT_C, -dy*TILT_S];
+}
+
+/* regions: 0=Flanders 1=Wallonia 2=outside 3=neutral(divider) */
+var MAPP=[], MAPC=[], MAPS=[], MREG=[];
+function mpt(lon,lat,c,size,region,thick){
+  var w=mapWorld(lon,lat);
+  var o=rnd(-(thick||0.2),(thick||0.2));
+  MAPP.push(w[0], w[1]+o*TILT_S, w[2]+o*TILT_C);
+  MAPC.push(c[0],c[1],c[2]);
+  MAPS.push(size*rnd(0.65,1.45));
+  MREG.push(region);
+}
+/* dense region fills */
+for(var ln=2.50;ln<=6.45;ln+=0.038){
+  for(var la=49.45;la<=51.50;la+=0.026){
+    var jln=ln+rnd(-0.010,0.010), jla=la+rnd(-0.007,0.007);
+    if(inBE(jln,jla)){
+      var fl = jla>divLat(jln);
+      mpt(jln,jla, fl?flFill:waFill, 1.45, fl?0:1, 0.45);
+    }
+  }
+}
+/* international border: bright dense double line */
+for(var bi=0;bi<BE.length-1;bi++){
+  var A=BE[bi], B=BE[bi+1];
+  var L=Math.sqrt(Math.pow((B[0]-A[0])*SX,2)+Math.pow((B[1]-A[1])*SY,2));
+  var n=Math.max(2,Math.round(L/0.32));
+  for(var s=0;s<=n;s++){
+    var t2=s/n;
+    var blon=A[0]+(B[0]-A[0])*t2, blat=A[1]+(B[1]-A[1])*t2;
+    var brg = blat>divLat(blon)?0:1;
+    mpt(blon+rnd(-0.006,0.006), blat+rnd(-0.004,0.004), white, 1.95, brg, 0.15);
+    if(s%2===0) mpt(blon+rnd(-0.012,0.012), blat+rnd(-0.008,0.008), white, 1.5, brg, 0.15);
+  }
+}
+/* regional boundary: red dotted line (neutral, always red) */
+for(var di=0;di<DIV.length-1;di++){
+  var DA=DIV[di], DB=DIV[di+1];
+  var DL=Math.sqrt(Math.pow((DB[0]-DA[0])*SX,2)+Math.pow((DB[1]-DA[1])*SY,2));
+  var dn=Math.max(2,Math.round(DL/0.4));
+  for(var ds=0;ds<=dn;ds++){
+    var dt=ds/dn;
+    mpt(DA[0]+(DB[0]-DA[0])*dt+rnd(-0.008,0.008), DA[1]+(DB[1]-DA[1])*dt+rnd(-0.005,0.005), red, 1.7, 3, 0.12);
+  }
+}
+/* surrounding countries: dots fade and shrink with distance from Belgium */
+function isSea(lon,lat){
+  if (lon<3.45 && lat > 50.92 + (lon-1.8)*0.30) return true;
+  if (lon>=3.45 && lon<4.3 && lat>51.45) return true;
+  if (lon>=4.3 && lat>52.6) return true;
+  if (lon<1.75 && lat>50.1+(1.75-lon)*0.8) return true;
+  return false;
+}
+function beDist(lon,lat){
+  var dx=Math.max(0,Math.abs(lon-4.475)-1.93)*SX;
+  var dy=Math.max(0,Math.abs(lat-50.475)-1.03)*SY;
+  return Math.sqrt(dx*dx+dy*dy);
+}
+for(var oi=0;oi<5200;oi++){
+  var ol=rnd(0.3,8.7), oa=rnd(47.9,52.9);
+  if(inBE(ol,oa) || isSea(ol,oa)) continue;
+  var dd=beDist(ol,oa);
+  if(Math.random() > Math.exp(-dd/16)) continue;
+  var sz2=0.5+1.0*Math.exp(-dd/13);
+  var bb=0.10+0.26*Math.exp(-dd/15);
+  mpt(ol,oa,[bb,bb+0.01,bb+0.035],sz2,2,0.3);
+}
+
+/* per-pylon-point map source arrays */
+var N = P.length/3;
+var M = MAPP.length/3;
+var AMAP=[], AMAPC=[], AMAPS=[], AREG=[], ARAND=[];
+for(var ii=0;ii<N;ii++){
+  var jj=ii%M;
+  AMAP.push(MAPP[jj*3]+rnd(-0.14,0.14), MAPP[jj*3+1]+rnd(-0.14,0.14), MAPP[jj*3+2]+rnd(-0.1,0.1));
+  AMAPC.push(MAPC[jj*3],MAPC[jj*3+1],MAPC[jj*3+2]);
+  AMAPS.push(MAPS[jj]);
+  AREG.push(MREG[jj]);
+  ARAND.push(Math.random());
+}
+
+/* ---------- marker orbs ---------- */
+var MP=[], MC=[], MS=[], MPH=[];
+MARKERS.forEach(function(m){
+  MP.push(m.pos[0],m.pos[1],m.pos[2]);
+  MC.push(red[0],red[1],red[2]);
+  MS.push(5.0);
+  MPH.push(1);
+});
+
+/* ---------- shader (with map->pylon morph) ---------- */
+
+var vertexShader = [
+"attribute float aSize;",
+"attribute float aSizeMap;",
+"attribute float aPulse;",
+"attribute vec3 aColor;",
+"attribute vec3 aMapPos;",
+"attribute vec3 aMapCol;",
+"attribute float aRand;",
+"attribute float aRegion;",
+"uniform vec3 uMouse;",
+"uniform float uMouseK;",
+"uniform float uTime;",
+"uniform float uScale;",
+"uniform float uMorph;",
+"uniform vec3 uRed;",
+"uniform vec3 uRegionHL;",
+"uniform vec3 uHLC;",
+"varying vec3 vColor;",
+"varying float vGlow;",
+"void main(){",
+"  float lpv = smoothstep(aRand*0.35, aRand*0.35+0.65, uMorph);",
+"  vec3 p = mix(aMapPos, position, lpv);",
+"  float transit = sin(lpv*3.14159);",
+"  /* vortex: swirl around the tower axis, dip down, bloom outward */",
+"  float ang = transit * (2.2 + aRand*2.6);",
+"  float cs = cos(ang), sn = sin(ang);",
+"  p = vec3(p.x*cs - p.z*sn, p.y, p.x*sn + p.z*cs);",
+"  float rl = length(p.xz) + 0.001;",
+"  p.xz += (p.xz/rl) * transit * (3.0 + aRand*5.0);",
+"  p.y -= transit * (5.0 + aRand*9.0);",
+"  /* region highlight on the language map */",
+"  float hl = mix(mix(uRegionHL.x, uRegionHL.y, step(0.5, aRegion)), uRegionHL.z, step(1.5, aRegion));",
+"  hl *= (1.0 - uMorph) * step(aRegion, 2.5);",
+"  p = uHLC + (p - uHLC) * (1.0 + hl*0.06);",
+"  p += vec3(0.0, 0.3146, 0.9492) * hl * 0.9;",
+"  /* cursor disruption */",
+"  float d = distance(p, uMouse);",
+"  float f = uMouseK * smoothstep(5.0, 0.0, d);",
+"  vec3 dir = normalize(p - uMouse + vec3(0.0001, 0.0002, 0.0001));",
+"  p += dir * f * 0.9;",
+"  p.x += sin(uTime*0.6 + position.y*0.4)*0.02;",
+"  p.z += cos(uTime*0.5 + position.y*0.33)*0.02;",
+"  vGlow = f*0.6 + aPulse*(0.5+0.5*sin(uTime*2.2 + position.y))*lpv + hl*0.3;",
+"  vColor = mix(mix(aMapCol, aColor, lpv), uRed, hl*0.9);",
+"  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
+"  float pulseK = 1.0 + aPulse*0.3*sin(uTime*2.2 + position.y)*lpv;",
+"  float sz = mix(aSizeMap, aSize, lpv);",
+"  gl_PointSize = sz * pulseK * (1.0 + f*0.7) * (1.0 + hl*0.45) * (uScale / -mv.z);",
+"  gl_Position = projectionMatrix * mv;",
+"}"
+].join("\n");
+
+var fragmentShader = [
+"uniform vec3 uAccent;",
+"varying vec3 vColor;",
+"varying float vGlow;",
+"void main(){",
+"  vec2 uv = gl_PointCoord - 0.5;",
+"  float r = length(uv);",
+"  float a = smoothstep(0.5, 0.12, r);",
+"  vec3 c = mix(vColor, uAccent, clamp(vGlow,0.0,1.0)*0.55);",
+"  gl_FragColor = vec4(c, a*0.92);",
+"}"
+].join("\n");
+
+function makeCloud(pos,col,siz,pul,mapPos,mapCol,rands,mapSiz,regs){
+  var g = new THREE.BufferGeometry();
+  var n3 = pos.length/3;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute("aColor",   new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute("aSize",    new THREE.Float32BufferAttribute(siz,1));
+  g.setAttribute("aPulse",   new THREE.Float32BufferAttribute(pul,1));
+  g.setAttribute("aMapPos",  new THREE.Float32BufferAttribute(mapPos||pos,3));
+  g.setAttribute("aMapCol",  new THREE.Float32BufferAttribute(mapCol||col,3));
+  g.setAttribute("aSizeMap", new THREE.Float32BufferAttribute(mapSiz||siz,1));
+  g.setAttribute("aRegion",  new THREE.Float32BufferAttribute(regs||new Array(n3).fill(3),1));
+  g.setAttribute("aRand",    new THREE.Float32BufferAttribute(rands||new Array(n3).fill(0),1));
+  var u = {
+    uMouse:{value:new THREE.Vector3(0,-999,0)},
+    uMouseK:{value:0},
+    uTime:{value:0},
+    uScale:{value:38*(window.innerHeight/800+0.55)},
+    uMorph:{value:0},
+    uRed:{value:new THREE.Color(0xe23b30)},
+    uRegionHL:{value:new THREE.Vector3(0,0,0)},
+    uHLC:{value:new THREE.Vector3(0,0,0)},
+    uAccent:{value:new THREE.Color(0xff6f64)}
+  };
+  var m = new THREE.ShaderMaterial({
+    uniforms:u, vertexShader:vertexShader, fragmentShader:fragmentShader,
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+  });
+  return {mesh:new THREE.Points(g,m), uni:u};
+}
+
+var built = makeCloud(P,C,S,PH,AMAP,AMAPC,ARAND,AMAPS,AREG);
+cloud = built.mesh; uniforms = built.uni;
+scene.add(cloud);
+
+var mBuilt = makeCloud(MP,MC,MS,MPH);
+markerCloud = mBuilt.mesh; markerUniforms = mBuilt.uni;
+markerUniforms.uMorph.value = 1;
+markerCloud.visible = false;
+scene.add(markerCloud);
+
+/* ---------- night sky ---------- */
+function starField(count, sizeMax, bandBias){
+  var sp=[], sc=[];
+  for(var i=0;i<count;i++){
+    var th=Math.random()*Math.PI*2;
+    var ph=Math.acos(2*Math.random()-1);
+    if (bandBias && Math.random()<0.55){
+      ph = Math.PI/2 + (Math.random()-0.5)*0.5;
+      th = Math.random()*Math.PI*2;
+    }
+    var rr=250+Math.random()*650;
+    var sx=rr*Math.sin(ph)*Math.cos(th);
+    var sy=Math.abs(rr*Math.cos(ph))*0.95 - 25;
+    var sz=rr*Math.sin(ph)*Math.sin(th);
+    sp.push(sx, sy*0.9+18, sz);
+    var b=0.35+Math.random()*0.65;
+    var warm=Math.random()<0.12 ? 0.92 : 1.0;
+    sc.push(b, b*0.98, b*warm);
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(sp,3));
+  g.setAttribute("color",new THREE.Float32BufferAttribute(sc,3));
+  var m=new THREE.PointsMaterial({
+    size:sizeMax, sizeAttenuation:true, vertexColors:true, transparent:true, opacity:0.95,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  });
+  return new THREE.Points(g,m);
+}
+stars = starField(7000, 1.4, true);
+scene.add(stars);
+brightStars = starField(260, 3.0, false);
+scene.add(brightStars);
+
+/* ================= PHASES & INTERACTION ================= */
+
+var phase = "lang";   /* lang -> morph -> site */
+var morphStart = 0;
+var journey = document.getElementById("journey");
+var nav = document.getElementById("nav");
+var langUI = document.getElementById("langUI");
+var langLabel = document.getElementById("langLabel");
+var intro = document.getElementById("intro");
+var hint = document.getElementById("scrollHint");
+var hud = document.getElementById("hud");
+var hudFill = document.getElementById("hudFill");
+var hudDot = document.getElementById("hudDot");
+var alt = document.getElementById("alt");
+var tip = document.getElementById("tip");
+
+var mouse = {x:0, y:0, inside:false};
+var disruptTarget = new THREE.Vector3(0,-999,0);
+var disruptK = 0;
+var hovered = null;
+var raycaster = new THREE.Raycaster();
+var ndc = new THREE.Vector2();
+
+var LANG_CAM = {pos:new THREE.Vector3(0,55,50), look:new THREE.Vector3(0,47,0)};
+var MID_CAM  = {pos:new THREE.Vector3(12,2,34),  look:new THREE.Vector3(0,26,0)};
+var SITE_CAM = {pos:new THREE.Vector3(0,110,17), look:new THREE.Vector3(0,104,0)};
+var cur = {theta:0, y:110, r:17, ly:104, zoom:1};
+
+/* quadratic bezier: dive down through the dot vortex, then sweep up the mast */
+function qbez(A,B,Cv,t,out){
+  var u=1-t;
+  out.set(
+    u*u*A.x + 2*u*t*B.x + t*t*Cv.x,
+    u*u*A.y + 2*u*t*B.y + t*t*Cv.y,
+    u*u*A.z + 2*u*t*B.z + t*t*Cv.z
+  );
+  return out;
+}
+
+/* region hover highlight state */
+var REGION_IDX = {nl:0, fr:1, en:2};
+var REGION_CENT = [mapWorld(4.30,51.05), mapWorld(4.95,50.20), mapWorld(4.50,50.45)];
+var regHL = [0,0,0];
+
+document.addEventListener("pointermove", function(e){
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true;
+});
+document.addEventListener("pointerleave", function(){ mouse.inside = false; });
+
+function ease(x){ return x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2; }
+
+/* mouse -> map lon/lat via ray vs tilted map plane */
+function mouseRegion(){
+  ndc.set(mouse.x/window.innerWidth*2-1, -(mouse.y/window.innerHeight)*2+1);
+  raycaster.setFromCamera(ndc, camera);
+  var o=raycaster.ray.origin, v=raycaster.ray.direction;
+  var nDotV = v.y*TILT_S + v.z*TILT_C;
+  if (Math.abs(nDotV)<1e-5) return {region:"en"};
+  var t = ((YC-o.y)*TILT_S + (0-o.z)*TILT_C)/nDotV;
+  if (t<0) return {region:"en"};
+  var wx=o.x+v.x*t, wy=o.y+v.y*t, wz=o.z+v.z*t;
+  var dy=(wy-YC)/TILT_C;
+  var lon=wx/SX+LONC, lat=dy/SY+LATC;
+  return {region:regionAt(lon,lat), x:wx, y:wy, z:wz};
+}
+
+var LANG_NAMES = {nl:["Nederlands","Vlaanderen"], fr:["Français","Wallonie"], en:["English","International"]};
+
+function selectLanguage(code){
+  applyLang(code);
+  phase = "morph";
+  morphStart = clock.getElapsedTime();
+  langLabel.style.opacity = 0;
+}
+
+renderer.domElement.addEventListener("click", function(){
+  if (phase==="lang"){
+    selectLanguage(mouseRegion().region);
+  } else if (phase==="site" && hovered){
+    tip.classList.remove("show");
+    var t = document.querySelector(hovered.target);
+    if (t) t.scrollIntoView({behavior:"smooth"});
+  }
+});
+
+function camTargets(p){
+  return {
+    theta:-p*Math.PI*3.0,
+    y:110 - p*107,
+    r:17 + 3.5*Math.sin(p*Math.PI),
+    ly:Math.max(2.5, 110-p*107-6)
+  };
+}
+
+function onResize(){
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  var kk = 38*(window.innerHeight/800+0.55);
+  uniforms.uScale.value = kk;
+  markerUniforms.uScale.value = kk;
+}
+window.addEventListener("resize", onResize);
+
+var clock = new THREE.Clock();
+var tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+
+function animate(){
+  requestAnimationFrame(animate);
+  var t = clock.getElapsedTime();
+
+  var hlTarget = -1;
+
+  if (phase==="lang"){
+    /* static map view with gentle mouse parallax */
+    var pxn = mouse.inside ? (mouse.x/window.innerWidth-0.5) : 0;
+    var pyn = mouse.inside ? (mouse.y/window.innerHeight-0.5) : 0;
+    camera.position.set(LANG_CAM.pos.x+pxn*3, LANG_CAM.pos.y-pyn*2, LANG_CAM.pos.z);
+    camera.lookAt(LANG_CAM.look);
+    uniforms.uMorph.value = 0;
+
+    /* cursor language label + region highlight */
+    if (mouse.inside){
+      var mr = mouseRegion();
+      hlTarget = REGION_IDX[mr.region];
+      var names = LANG_NAMES[mr.region];
+      langLabel.querySelector("b").textContent = names[0];
+      langLabel.querySelector("small").textContent = names[1];
+      langLabel.style.left = mouse.x+"px";
+      langLabel.style.top = mouse.y+"px";
+      langLabel.style.opacity = 1;
+      if (mr.x!==undefined){
+        disruptTarget.set(mr.x, mr.y, mr.z||0);
+        disruptK += (1-disruptK)*0.06;
+      }
+    } else {
+      langLabel.style.opacity = 0;
+      disruptK += (0-disruptK)*0.05;
+    }
+  }
+  else if (phase==="morph"){
+    var mp = Math.min(1,(t-morphStart)/3.6);
+    var e = ease(mp);
+    uniforms.uMorph.value = e;
+    langUI.style.opacity = Math.max(0, 1-mp*2.8);
+    /* camera dives through the vortex, then sweeps up the forming mast */
+    qbez(LANG_CAM.pos, MID_CAM.pos, SITE_CAM.pos, e, tmpA);
+    qbez(LANG_CAM.look, MID_CAM.look, SITE_CAM.look, e, tmpB);
+    camera.position.copy(tmpA);
+    camera.lookAt(tmpB);
+    disruptK += (0-disruptK)*0.08;
+    if (mp>=1){
+      phase = "site";
+      uniforms.uMorph.value = 1;
+      langUI.classList.add("hide");
+      document.body.classList.remove("lock");
+      window.scrollTo(0,0);
+      intro.classList.remove("hide");
+      hint.classList.remove("hide");
+      nav.classList.remove("hidden");
+      markerCloud.visible = true;
+      cur = {theta:0, y:110, r:17, ly:104, zoom:1};
+    }
+  }
+  else { /* ---------- site ---------- */
+    var maxScroll = journey.offsetHeight - window.innerHeight;
+    var p = Math.min(1, Math.max(0, (window.scrollY||window.pageYOffset) / maxScroll));
+    var tg = camTargets(p);
+
+    var altV = Math.min(100, Math.max(0, cur.y - 3));
+    var best=null, bestD=1e9;
+    LEVELS.forEach(function(l){
+      var d = Math.abs(l.y - altV - 1);
+      if (d<bestD){bestD=d;best=l;}
+    });
+    var anyOn=false;
+    LEVELS.forEach(function(l){
+      var on = (l===best && bestD<8 && p>0.03);
+      if (on){ l.el.classList.add("on"); anyOn=true; }
+      else l.el.classList.remove("on");
+    });
+    var zoomTarget = anyOn ? 0.78 : 1.0;
+    cur.zoom += (zoomTarget-cur.zoom)*0.045;
+
+    cur.theta += (tg.theta-cur.theta)*0.07;
+    cur.y     += (tg.y    -cur.y)*0.07;
+    cur.r     += (tg.r*cur.zoom -cur.r)*0.07;
+    cur.ly    += (tg.ly   -cur.ly)*0.07;
+    camera.position.set(Math.sin(cur.theta)*cur.r, cur.y, Math.cos(cur.theta)*cur.r);
+    camera.lookAt(0, cur.ly, 0);
+
+    alt.textContent = altV.toFixed(1)+" m";
+    hudFill.style.height = (100-altV)+"%";
+    hudDot.style.top = "calc("+(100-altV)+"% - 4px)";
+    if (p>0.015 && p<0.99) hud.classList.add("on"); else hud.classList.remove("on");
+    intro.style.opacity = Math.max(0, 1-p/0.09);
+    hint.style.opacity = Math.max(0, 1-p/0.05);
+
+    /* disruptor along tower axis */
+    if (mouse.inside){
+      ndc.set(mouse.x/window.innerWidth*2-1, -(mouse.y/window.innerHeight)*2+1);
+      raycaster.setFromCamera(ndc, camera);
+      var o = raycaster.ray.origin, v = raycaster.ray.direction;
+      var b = v.y;
+      var denom = 1 - b*b;
+      if (denom > 1e-4){
+        var d2 = v.dot(o), e2 = o.y;
+        var tt = (b*e2 - d2)/denom;
+        if (tt>0){
+          var wx = o.x+v.x*tt, wy = o.y+v.y*tt, wz = o.z+v.z*tt;
+          var rad = Math.sqrt(wx*wx+wz*wz);
+          if (rad>8){ wx*=8/rad; wz*=8/rad; }
+          wy = Math.max(-1, Math.min(110, wy));
+          disruptTarget.set(wx,wy,wz);
+          disruptK += (1-disruptK)*0.06;
+        }
+      }
+    } else {
+      disruptK += (0-disruptK)*0.05;
+    }
+
+    /* marker hover */
+    hovered = null;
+    if (mouse.inside && p<0.995){
+      var bestPx = 34;
+      MARKERS.forEach(function(m){
+        var v3 = new THREE.Vector3(m.pos[0],m.pos[1],m.pos[2]);
+        v3.project(camera);
+        if (v3.z>1) return;
+        var sxp=( v3.x+1)/2*window.innerWidth;
+        var syp=(-v3.y+1)/2*window.innerHeight;
+        var dpx=Math.hypot(sxp-mouse.x, syp-mouse.y);
+        if (dpx<bestPx){ bestPx=dpx; hovered=m; }
+      });
+    }
+    if (hovered){
+      renderer.domElement.style.cursor="pointer";
+      tip.querySelector("h4").textContent = hovered.title;
+      tip.querySelector("p").textContent = hovered.desc;
+      tip.querySelector(".go").textContent = I18N[lang]["explore"];
+      var pad=20, tx=mouse.x+pad, ty=mouse.y+pad;
+      if (tx+310>window.innerWidth) tx=mouse.x-310-pad;
+      if (ty+170>window.innerHeight) ty=mouse.y-170-pad;
+      tip.style.left=Math.max(8,tx)+"px";
+      tip.style.top=Math.max(8,ty)+"px";
+      tip.classList.add("show");
+    } else {
+      renderer.domElement.style.cursor="crosshair";
+      tip.classList.remove("show");
+    }
+  }
+
+  /* ease region highlight values toward the hovered region */
+  for(var ri=0;ri<3;ri++){
+    regHL[ri] += ((ri===hlTarget?1:0)-regHL[ri])*0.12;
+  }
+  uniforms.uRegionHL.value.set(regHL[0],regHL[1],regHL[2]);
+  if (hlTarget>=0){
+    var rc = REGION_CENT[hlTarget];
+    uniforms.uHLC.value.set(rc[0],rc[1],rc[2]);
+  }
+
+  uniforms.uMouse.value.lerp(disruptTarget, 0.1);
+  uniforms.uMouseK.value = disruptK;
+  uniforms.uTime.value = t;
+  markerUniforms.uMouse.value.copy(uniforms.uMouse.value);
+  markerUniforms.uMouseK.value = disruptK;
+  markerUniforms.uTime.value = t;
+
+  stars.rotation.y = t*0.003;
+  brightStars.rotation.y = t*0.002;
+  renderer.render(scene, camera);
+}
+animate();
+
+} /* end supported */
+
+})();
+</script>
+</body>
+</html>
